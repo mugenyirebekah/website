@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taylor series · The Engineering Notebook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#f4f1ea;--panel:#ece8de;--ink:#171717;--mute:#6a665d;--line:#d8d3c6;--acc:#2a5bd7;--acct:#2a5bd7;--on:#ffffff;--code:#e6e2d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161512;--panel:#201e1a;--ink:#f1ede4;--mute:#a39e92;--line:#34312a;--acc:#7aa2ff;--acct:#8fb1ff;--on:#0e1424;--code:#26231e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161512;--panel:#201e1a;--ink:#f1ede4;--mute:#a39e92;--line:#34312a;--acc:#7aa2ff;--acct:#8fb1ff;--on:#0e1424;--code:#26231e}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(84px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Space Grotesk",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top div{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px}
+.brand{font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;margin-right:auto;white-space:nowrap}
+.brand b{font-weight:700}
+.mark{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--acc);color:var(--on);font:700 16px "Space Mono",monospace}
+.btn,.ghost{font:700 13px "Space Mono",monospace;padding:10px 16px;cursor:pointer;border:1px solid var(--acc)}
+.btn{background:var(--acc);color:var(--on)}.sm{padding:6px 10px;font-size:12px;margin:4px 0 0}
+a.btn,a.ghost{text-decoration:none;display:inline-block}
+@media (max-width:560px){.back{display:none}}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:is(.btn,.ghost,button,summary,input):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#st{font:12px "Space Mono",monospace;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:40px 24px 72px;display:grid;grid-template-columns:210px minmax(0,1fr) 180px;gap:48px}
+.side,.toc{position:sticky;top:calc(88px + env(safe-area-inset-top,0px));align-self:start;font-size:15px}
+.side h4,.toc h4{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.side h4:first-child,.toc h4{margin-top:0}
+.side a,.side span,.toc a{display:block;padding:5px 14px;border-left:2px solid var(--line);color:var(--mute);text-decoration:none}
+.side a.on{border-color:var(--acc);color:var(--ink);font-weight:700}
+.side span{opacity:.65}
+.toc a:hover,.side a:hover{color:var(--ink)}
+.eyebrow{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acct)}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.1;letter-spacing:-.03em;margin:8px 0 18px}
+.lede{font-size:20px;color:var(--mute);max-width:58ch;margin:0 0 14px}
+.meta{font:13px "Space Mono",monospace;color:var(--mute)}
+h2{font-size:28px;letter-spacing:-.02em;margin:56px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+p{max-width:66ch}
+.eq{font-size:20px;background:var(--code);padding:8px 16px;margin:16px 0;overflow-x:auto}
+.eq mjx-container[display="true"]{margin:.5em 0!important;text-align:left!important}
+.callout{border-left:3px solid var(--acc);background:var(--panel);padding:12px 18px;margin:22px 0;max-width:66ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:15px "Space Grotesk",sans-serif;margin:14px 0}
+th,td{border:1px solid var(--line);padding:7px 14px;text-align:center}
+th{background:var(--panel)}
+.plot{background:var(--panel);border:1px solid var(--line);padding:16px;margin:20px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{font:700 14px "Space Grotesk",sans-serif;padding:8px 14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:grid;grid-template-columns:auto 1fr 70px;gap:12px;align-items:center;font:13px "Space Mono",monospace;margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#svg{width:100%;height:auto;display:block}
+mjx-container svg{width:auto;max-width:none}
+.ax{stroke:var(--line);stroke-width:1}.fn{stroke:var(--ink);fill:none;stroke-width:2.2}.tp{stroke:var(--acc);fill:none;stroke-width:2.8}.mk{stroke:var(--mute);stroke-dasharray:4 4}
+#svg text{fill:var(--mute);font:11px "Space Mono",monospace}
+.key{font:13px "Space Mono",monospace;display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#poly{font-size:18px;overflow-x:auto;margin:10px 0 4px;min-height:2.4em}
+#read{font:13px "Space Mono",monospace;color:var(--mute)}
+.work{background:var(--panel);border:1px solid var(--line);padding:16px 20px;margin:18px 0;max-width:720px}
+.wh{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acct);margin-bottom:6px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{padding:9px 0;border-top:1px solid var(--line)}.steps li:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:10px}
+.ln{flex:1;font-size:19px;overflow-x:auto;padding:2px 0}
+.q{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--acc);background:transparent;color:var(--acct);font:700 12px "Space Mono",monospace;cursor:pointer;padding:0;line-height:1}
+.q[aria-expanded="true"]{background:var(--acc);color:var(--on)}
+.why{margin:6px 0 2px;font-size:15px;color:var(--mute);border-left:3px solid var(--acc);padding:2px 12px;max-width:60ch}
+.why[hidden]{display:none}
+.tip{font-size:14px;color:var(--mute);margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+details{border:1px solid var(--line);padding:10px 16px;margin:10px 0;max-width:720px}
+summary{cursor:pointer;font-weight:500}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+@media (max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr)}.toc{display:none}}
+@media (max-width:780px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:28px}.side{display:none}}
+</style>
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>
+window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"]]},svg:{fontCache:"none"},
+startup:{pageReady:function(){return MathJax.startup.defaultPageReady().then(function(){window.MATHREADY=true;if(window.draw)draw()})}}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="#top" style="color:inherit;text-decoration:none"><span class="mark" aria-hidden="true">∑</span><span><b>THE ENGINEERING</b> Notebook</span></a>
+  <a class="ghost back" href="../index.html">&larr; Back to site</a>
+  <button class="ghost" id="theme" type="button" aria-label="Switch light or dark mode">Light/Dark</button>
+  <a class="btn" id="dl" href="taylor-series.md" download>Download notes</a>
+</div></header>
+
+<div class="wrap" id="top">
+<nav class="side" aria-label="Notebook contents">
+  <h4>Calculus &amp; series</h4>
+  <a class="on" href="#top">Taylor series</a>
+  <h4>Linear algebra</h4>
+  <a href="householder-qr.html">Householder QR &amp; least squares</a>
+  <span>Gauss-Jordan practice</span>
+  <h4>How to navigate</h4>
+  <p class="tip">Use this list to switch topics and the list on the right to jump within a page. Tap a small ? to see why a step works.</p>
+</nav>
+
+<main>
+  <div class="eyebrow">Calculus &amp; series</div>
+  <h1>Taylor series: \(\sin x\), \(\cos x\) and \(e^{x}\)</h1>
+  <p class="lede">The three expansions worth knowing by heart, and the four-line derivation that lets you rebuild any of them when you forget.</p>
+  <p class="meta">Rebekah Mugenyi · Draft 1</p>
+
+  <h2 id="idea">1. The idea</h2>
+  <p>A smooth function can be rebuilt near a point \(a\) from its derivatives at that point. Around \(a=0\) this is called a Maclaurin series, and it is the one you will use most.</p>
+  <div class="eq">\[f(x)=f(0)+f'(0)\,x+\frac{f''(0)}{2!}x^{2}+\frac{f'''(0)}{3!}x^{3}+\cdots=\sum_{n=0}^{\infty}\frac{f^{(n)}(0)}{n!}\,x^{n}\]</div>
+  <p>So every expansion comes down to one job: list the derivatives, plug in 0, and read off the coefficients.</p>
+
+  <h2 id="derive">2. Derive the three</h2>
+  <p>Take the derivatives one at a time and evaluate each at \(x=0\).</p>
+  <div class="scroll"><table>
+    <tr><th>\(f(x)\)</th><th>\(f(0)\)</th><th>\(f'(0)\)</th><th>\(f''(0)\)</th><th>\(f'''(0)\)</th><th>\(f^{(4)}(0)\)</th><th>\(f^{(5)}(0)\)</th></tr>
+    <tr><td>\(\sin x\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td><td>\(-1\)</td><td>\(0\)</td><td>\(1\)</td></tr>
+    <tr><td>\(\cos x\)</td><td>\(1\)</td><td>\(0\)</td><td>\(-1\)</td><td>\(0\)</td><td>\(1\)</td><td>\(0\)</td></tr>
+    <tr><td>\(e^{x}\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td><td>\(1\)</td></tr>
+  </table></div>
+  <p>Sine and cosine cycle through four values, and \(e^{x}\) never changes. Putting each row into the formula gives:</p>
+  <div class="eq">\[e^{x}=1+x+\frac{x^{2}}{2!}+\frac{x^{3}}{3!}+\frac{x^{4}}{4!}+\cdots=\sum_{n=0}^{\infty}\frac{x^{n}}{n!}\]</div>
+  <div class="eq">\[\sin x=x-\frac{x^{3}}{3!}+\frac{x^{5}}{5!}-\frac{x^{7}}{7!}+\cdots=\sum_{n=0}^{\infty}\frac{(-1)^{n}\,x^{2n+1}}{(2n+1)!}\]</div>
+  <div class="eq">\[\cos x=1-\frac{x^{2}}{2!}+\frac{x^{4}}{4!}-\frac{x^{6}}{6!}+\cdots=\sum_{n=0}^{\infty}\frac{(-1)^{n}\,x^{2n}}{(2n)!}\]</div>
+  <div class="callout"><b>Memory hook.</b> Sine is odd, so it has only odd powers. Cosine is even, so it has only even powers. In both, the signs alternate and the factorial matches the power.</div>
+
+  <h2 id="plot">3. Watch it converge</h2>
+  <p>The blue curve is the polynomial built from the first \(k\) non-zero terms. Add terms and it hugs the true curve for longer.</p>
+  <div class="plot">
+    <div class="tabs" role="group" aria-label="Choose a function">
+      <button type="button" data-f="sin" aria-pressed="true">\(\sin x\)</button>
+      <button type="button" data-f="cos" aria-pressed="false">\(\cos x\)</button>
+      <button type="button" data-f="exp" aria-pressed="false">\(e^{x}\)</button>
+    </div>
+    <div class="key"><span><i style="background:var(--ink)"></i>true function</span><span><i style="background:var(--acc)"></i>Taylor polynomial</span></div>
+    <svg id="svg" viewBox="0 0 640 340" role="img" aria-label="Graph of the function and its Taylor polynomial"></svg>
+    <div id="poly"></div>
+    <div class="ctl"><label for="k">Terms k</label><input id="k" type="range" min="1" max="8" step="1" value="2"><output id="kv">2</output></div>
+    <div class="ctl"><label for="xm">Check at x</label><input id="xm" type="range" min="-6.28" max="6.28" step="0.05" value="1"><output id="xv">1.00</output></div>
+    <div id="read"></div>
+  </div>
+
+  <h2 id="example">4. Worked example</h2>
+  <p><b>Estimate \(\sin 0.5\) using three terms</b>, then check the size of the error.</p>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(\sin x=x-\dfrac{x^{3}}{3!}+\dfrac{x^{5}}{5!}-\cdots\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The series for \(\sin x\) about 0. Only odd powers appear and the signs alternate, so you can write the pattern from memory.</p></li>
+  <li><div class="row"><span class="ln">\(\sin 0.5\approx 0.5-\dfrac{0.5^{3}}{3!}+\dfrac{0.5^{5}}{5!}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Three terms means \(x\), \(x^{3}\) and \(x^{5}\). Use \(x=0.5\) as it is, because it is already in radians.</p></li>
+  <li><div class="row"><span class="ln">\(0.5^{3}=0.125,\quad 3!=6,\quad 0.5^{5}=0.03125,\quad 5!=120\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Work out each power and factorial on its own. It keeps any slip easy to spot.</p></li>
+  <li><div class="row"><span class="ln">\(\dfrac{0.125}{6}=0.020833,\quad \dfrac{0.03125}{120}=0.000260\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Divide each power by its factorial. Keep six decimal places so rounding does not hide the error.</p></li>
+  <li><div class="row"><span class="ln">\(\sin 0.5\approx 0.5-0.020833+0.000260=0.479427\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Subtract the second term, then add the third, following the \(-\) then \(+\) pattern from step 1.</p></li>
+  <li><div class="row"><span class="ln">\(\text{error}\approx\dfrac{0.5^{7}}{7!}\approx 1.55\times10^{-6}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The first dropped term is \(0.0078125/5040\). In an alternating series like this one it is a good estimate of the error. The calculator gives 0.479426.</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+  <p>The calculator gives 0.479426, so the error is about \(1.6\times10^{-6}\). That matches the first term we dropped, \(\dfrac{0.5^{7}}{7!}\approx1.55\times10^{-6}\). For these alternating series, the next missing term is a good estimate of your error.</p>
+  <div class="callout"><b>Check before you trust it.</b> The series work in radians only. For \(\sin 30^{\circ}\), use \(x=\dfrac{\pi}{6}\approx0.5236\), not 30.</div>
+  <p>The same idea gives the small-angle approximations: for small \(x\) (in radians), \(\sin x\approx x\) and \(\cos x\approx 1-\dfrac{x^{2}}{2}\). At \(x=0.1\), \(\sin x=0.099833\) against an estimate of \(0.1\).</p>
+
+  <h2 id="euler">5. Why engineers care: \(e^{jx}\)</h2>
+  <p>Put \(jx\) into the \(e^{x}\) series. The powers of \(j\) cycle through \(1,\ j,\ -1,\ -j\):</p>
+  <div class="eq">\[e^{jx}=1+jx-\frac{x^{2}}{2!}-j\frac{x^{3}}{3!}+\frac{x^{4}}{4!}+j\frac{x^{5}}{5!}-\cdots\]</div>
+  <p>Collect the real terms and you get the cosine series. Collect the terms with \(j\) and you get the sine series. That is Euler’s formula, \(e^{jx}=\cos x+j\sin x\), and it is the reason phasors and Fourier methods work.</p>
+
+  <h2 id="practice">6. Try it yourself</h2>
+  <div class="callout"><b>Practice question.</b> Using a Taylor series about \(x=0\), estimate \(\sin x\) up to five non-zero terms. Then test your estimate at \(x=1\) (radians).</div>
+  <p>Write your own working first. When you are ready, open the full solution.</p>
+  <details><summary>Show the full working</summary>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(f(x)=\displaystyle\sum_{n=0}^{\infty}\dfrac{f^{(n)}(0)}{n!}\,x^{n}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>This is the Maclaurin formula from section 1. Every expansion starts here.</p></li>
+  <li><div class="row"><span class="ln">\(\sin x\ \to\ \cos x\ \to\ -\sin x\ \to\ -\cos x\ \to\ \sin x\ \to\ \cdots\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Differentiate repeatedly. The derivatives cycle every four steps, so you never need more than four expressions.</p></li>
+  <li><div class="row"><span class="ln">\(f^{(n)}(0)\text{ for }n=0,\dots,9:\ 0,\,1,\,0,\,-1,\,0,\,1,\,0,\,-1,\,0,\,1\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Replace \(x\) by 0 in each derivative. \(\sin 0=0\) and \(\cos 0=1\).</p></li>
+  <li><div class="row"><span class="ln">\(\text{Non-zero terms: } n=1,3,5,7,9\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Every even \(n\) gives 0, so those terms vanish. Five non-zero terms means the first five odd values of \(n\).</p></li>
+  <li><div class="row"><span class="ln">\(\sin x\approx\dfrac{x}{1!}-\dfrac{x^{3}}{3!}+\dfrac{x^{5}}{5!}-\dfrac{x^{7}}{7!}+\dfrac{x^{9}}{9!}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Put each coefficient (\(1,-1,1,-1,1\)) over \(n!\) and multiply by \(x^{n}\). The signs alternate.</p></li>
+  <li><div class="row"><span class="ln">\(\sin x\approx x-\dfrac{x^{3}}{6}+\dfrac{x^{5}}{120}-\dfrac{x^{7}}{5040}+\dfrac{x^{9}}{362880}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(3!=6\), \(5!=120\), \(7!=5040\) and \(9!=362880\).</p></li>
+  <li><div class="row"><span class="ln">\(x=1:\ 1-0.166667+0.008333-0.000198+0.000003=0.841471\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Use radians, as always, and keep enough decimal places so the small terms still count.</p></li>
+  <li><div class="row"><span class="ln">\(\text{error}\approx\dfrac{1}{11!}\approx2.5\times10^{-8}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The first dropped term is \(\dfrac{x^{11}}{11!}\) at \(x=1\). The calculator gives \(\sin 1=0.841471\), so the estimate matches to six decimal places.</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+  </details>
+  <p>More to try. Work each one on paper first, then open the answer.</p>
+  <details><summary>a) Write the first three non-zero terms of \(\sin 2x\).</summary><p>\(2x-\dfrac{4x^{3}}{3}+\dfrac{4x^{5}}{15}\). Replace \(x\) by \(2x\): \(\dfrac{(2x)^{3}}{3!}=\dfrac{8x^{3}}{6}\) and \(\dfrac{(2x)^{5}}{5!}=\dfrac{32x^{5}}{120}\).</p></details>
+  <details><summary>b) Estimate \(\cos 0.2\) using three terms.</summary><p>\(1-\dfrac{0.2^{2}}{2!}+\dfrac{0.2^{4}}{4!}=1-0.02+0.0000667=0.980067\).</p></details>
+  <details><summary>c) Write the first three terms of \(e^{-x^{2}}\).</summary><p>\(1-x^{2}+\dfrac{x^{4}}{2}\). Replace \(x\) by \(-x^{2}\) in the \(e^{x}\) series.</p></details>
+
+  <footer>Written by Rebekah Mugenyi — THE ENGINEERING Notebook: worked examples, mathematical methods and solutions to problems worth knowing in engineering.</footer>
+</main>
+
+<aside class="toc" aria-label="On this page">
+  <h4>On this page</h4>
+  <a href="#idea">1. The idea</a><a href="#derive">2. Derive the three</a><a href="#plot">3. Watch it converge</a><a href="#example">4. Worked example</a><a href="#euler">5. Why engineers care</a><a href="#practice">6. Try it yourself</a>
+</aside>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+var P=Math.PI,cur="sin",MQ=Promise.resolve();
+function fact(n){var r=1;for(var i=2;i<=n;i++)r*=i;return r}
+var FN={
+ sin:{f:Math.sin,lhs:"\\sin x",term:function(n){return [2*n+1,(n%2?-1:1)/fact(2*n+1)]},xr:[-2*P,2*P],yr:[-2.5,2.5],tk:[-2*P,-P,0,P,2*P],tl:["−2π","−π","0","π","2π"]},
+ cos:{f:Math.cos,lhs:"\\cos x",term:function(n){return [2*n,(n%2?-1:1)/fact(2*n)]},xr:[-2*P,2*P],yr:[-2.5,2.5],tk:[-2*P,-P,0,P,2*P],tl:["−2π","−π","0","π","2π"]},
+ exp:{f:Math.exp,lhs:"e^{x}",term:function(n){return [n,1/fact(n)]},xr:[-3,3],yr:[-3,12],tk:[-3,-2,-1,0,1,2,3],tl:["−3","−2","−1","0","1","2","3"]}
+};
+function poly(x,k){var c=FN[cur],s=0;for(var n=0;n<k;n++){var t=c.term(n);s+=t[1]*Math.pow(x,t[0])}return s}
+function label(k){var c=FN[cur],out="";for(var n=0;n<k;n++){var t=c.term(n),p=t[0],b=p===0?"1":p===1?"x":"\\frac{x^{"+p+"}}{"+p+"!}";out+=(n===0?"":(t[1]<0?"-":"+"))+b}return out+(k<8?"\\;\\cdots":"")}
+function typeset(el){if(window.MATHREADY&&window.MathJax&&MathJax.typesetPromise){MQ=MQ.then(function(){return MathJax.typesetPromise([el])}).catch(function(){})}}
+function draw(){
+ var c=FN[cur],x0=c.xr[0],x1=c.xr[1],y0=c.yr[0],y1=c.yr[1],W=640,H=340,pl=30,pr=12,pt=12,pb=26;
+ var k=+$("#k").value,xm=+$("#xm").value;
+ function sx(x){return pl+(x-x0)/(x1-x0)*(W-pl-pr)}
+ function sy(y){return pt+(y1-y)/(y1-y0)*(H-pt-pb)}
+ function path(fn){var d="",pen=false;for(var i=0;i<=400;i++){var x=x0+(x1-x0)*i/400,v=fn(x);if(!isFinite(v)){pen=false;continue}v=Math.max(-1e4,Math.min(1e4,v));d+=(pen?"L":"M")+sx(x).toFixed(1)+" "+sy(v).toFixed(1);pen=true}return d}
+ var s='<defs><clipPath id="cp"><rect x="'+pl+'" y="'+pt+'" width="'+(W-pl-pr)+'" height="'+(H-pt-pb)+'"/></clipPath></defs>';
+ s+='<line class="ax" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+sy(0)+'" y2="'+sy(0)+'"/><line class="ax" x1="'+sx(0)+'" x2="'+sx(0)+'" y1="'+pt+'" y2="'+(H-pb)+'"/>';
+ c.tk.forEach(function(t,i){s+='<text x="'+sx(t)+'" y="'+(H-8)+'" text-anchor="middle">'+c.tl[i]+'</text>'});
+ s+='<g clip-path="url(#cp)"><path class="fn" d="'+path(c.f)+'"/><path class="tp" d="'+path(function(x){return poly(x,k)})+'"/></g>';
+ s+='<line class="mk" x1="'+sx(xm)+'" x2="'+sx(xm)+'" y1="'+pt+'" y2="'+(H-pb)+'"/>';
+ $("#svg").innerHTML=s;
+ var pe=$("#poly");pe.textContent="\\("+c.lhs+"\\approx "+label(k)+"\\)";typeset(pe);
+ $("#kv").textContent=k;$("#xv").textContent=xm.toFixed(2);
+ var a=poly(xm,k),t=c.f(xm);
+ $("#read").textContent="At x = "+xm.toFixed(2)+": polynomial "+a.toFixed(6)+", true value "+t.toFixed(6)+", error "+Math.abs(a-t).toExponential(2);
+}
+document.querySelectorAll(".tabs button").forEach(function(b){b.addEventListener("click",function(){
+ cur=b.dataset.f;document.querySelectorAll(".tabs button").forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false")});
+ var r=FN[cur].xr,m=$("#xm");m.min=r[0].toFixed(2);m.max=r[1].toFixed(2);m.value=Math.max(r[0],Math.min(r[1],+m.value));draw()})});
+$("#k").addEventListener("input",draw);$("#xm").addEventListener("input",draw);
+draw();
+
+document.querySelectorAll(".q").forEach(function(b){b.addEventListener("click",function(){var w=b.closest("li").querySelector(".why"),o=w.hidden;w.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")})});
+document.querySelectorAll(".allq").forEach(function(a){a.addEventListener("click",function(){var qs=this.closest(".work").querySelectorAll(".q"),open=this.dataset.open!=="1";qs.forEach(function(b){b.closest("li").querySelector(".why").hidden=!open;b.setAttribute("aria-expanded",open?"true":"false")});this.dataset.open=open?"1":"0";this.textContent=open?"Hide all hints":"Show all hints"})});
+$("#theme").addEventListener("click",function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);r.setAttribute("data-theme",dark?"light":"dark")});
+
+</script>
+</body>
+</html>

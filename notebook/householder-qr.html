@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Householder QR and least squares · The Engineering Notebook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#f4f1ea;--panel:#ece8de;--ink:#171717;--mute:#6a665d;--line:#d8d3c6;--acc:#2a5bd7;--acct:#2a5bd7;--on:#ffffff;--code:#e6e2d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161512;--panel:#201e1a;--ink:#f1ede4;--mute:#a39e92;--line:#34312a;--acc:#7aa2ff;--acct:#8fb1ff;--on:#0e1424;--code:#26231e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161512;--panel:#201e1a;--ink:#f1ede4;--mute:#a39e92;--line:#34312a;--acc:#7aa2ff;--acct:#8fb1ff;--on:#0e1424;--code:#26231e}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(84px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Space Grotesk",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top div{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px}
+.brand{font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;margin-right:auto;white-space:nowrap}
+.brand b{font-weight:700}
+.mark{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--acc);color:var(--on);font:700 16px "Space Mono",monospace}
+.btn,.ghost{font:700 13px "Space Mono",monospace;padding:10px 16px;cursor:pointer;border:1px solid var(--acc)}
+.btn{background:var(--acc);color:var(--on)}.sm{padding:6px 10px;font-size:12px;margin:4px 0 0}
+a.btn,a.ghost{text-decoration:none;display:inline-block}
+@media (max-width:560px){.back{display:none}}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:is(.btn,.ghost,button,summary,input):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#st{font:12px "Space Mono",monospace;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:40px 24px 72px;display:grid;grid-template-columns:210px minmax(0,1fr) 180px;gap:48px}
+.side,.toc{position:sticky;top:calc(88px + env(safe-area-inset-top,0px));align-self:start;font-size:15px}
+.side h4,.toc h4{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.side h4:first-child,.toc h4{margin-top:0}
+.side a,.side span,.toc a{display:block;padding:5px 14px;border-left:2px solid var(--line);color:var(--mute);text-decoration:none}
+.side a.on{border-color:var(--acc);color:var(--ink);font-weight:700}
+.side span{opacity:.65}
+.toc a:hover,.side a:hover{color:var(--ink)}
+.eyebrow{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acct)}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.1;letter-spacing:-.03em;margin:8px 0 18px}
+.lede{font-size:20px;color:var(--mute);max-width:58ch;margin:0 0 14px}
+.meta{font:13px "Space Mono",monospace;color:var(--mute)}
+h2{font-size:28px;letter-spacing:-.02em;margin:56px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+p{max-width:66ch}
+.eq{font-size:20px;background:var(--code);padding:8px 16px;margin:16px 0;overflow-x:auto}
+.eq mjx-container[display="true"]{margin:.5em 0!important;text-align:left!important}
+.callout{border-left:3px solid var(--acc);background:var(--panel);padding:12px 18px;margin:22px 0;max-width:66ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:15px "Space Grotesk",sans-serif;margin:14px 0}
+th,td{border:1px solid var(--line);padding:7px 14px;text-align:center}
+th{background:var(--panel)}
+.plot{background:var(--panel);border:1px solid var(--line);padding:16px;margin:20px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{font:700 14px "Space Grotesk",sans-serif;padding:8px 14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:grid;grid-template-columns:auto 1fr 70px;gap:12px;align-items:center;font:13px "Space Mono",monospace;margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#svg{width:100%;height:auto;display:block}
+mjx-container svg{width:auto;max-width:none}
+.ax{stroke:var(--line);stroke-width:1}.fn{stroke:var(--ink);fill:none;stroke-width:2.2}.tp{stroke:var(--acc);fill:none;stroke-width:2.8}.mk{stroke:var(--mute);stroke-dasharray:4 4}
+#svg text{fill:var(--mute);font:11px "Space Mono",monospace}
+.key{font:13px "Space Mono",monospace;display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#poly{font-size:18px;overflow-x:auto;margin:10px 0 4px;min-height:2.4em}
+#read{font:13px "Space Mono",monospace;color:var(--mute)}
+.work{background:var(--panel);border:1px solid var(--line);padding:16px 20px;margin:18px 0;max-width:720px}
+.wh{font:400 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acct);margin-bottom:6px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{padding:9px 0;border-top:1px solid var(--line)}.steps li:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:10px}
+.ln{flex:1;font-size:19px;overflow-x:auto;padding:2px 0}
+.q{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--acc);background:transparent;color:var(--acct);font:700 12px "Space Mono",monospace;cursor:pointer;padding:0;line-height:1}
+.q[aria-expanded="true"]{background:var(--acc);color:var(--on)}
+.why{margin:6px 0 2px;font-size:15px;color:var(--mute);border-left:3px solid var(--acc);padding:2px 12px;max-width:60ch}
+.why[hidden]{display:none}
+.tip{font-size:14px;color:var(--mute);margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+details{border:1px solid var(--line);padding:10px 16px;margin:10px 0;max-width:720px}
+summary{cursor:pointer;font-weight:500}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+@media (max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr)}.toc{display:none}}
+@media (max-width:780px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:28px}.side{display:none}}
+svg .m1{fill:var(--ink)}svg .m2{fill:var(--acc)}svg .uu{stroke:var(--mute);stroke-width:2;fill:none}
+.steps ol,ol.list{max-width:66ch;padding-left:22px}
+</style>
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>
+window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"]]},svg:{fontCache:"none"},
+startup:{pageReady:function(){return MathJax.startup.defaultPageReady().then(function(){window.MATHREADY=true;if(window.draw)draw()})}}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="#top" style="color:inherit;text-decoration:none"><span class="mark" aria-hidden="true">∑</span><span><b>THE ENGINEERING</b> Notebook</span></a>
+  <a class="ghost back" href="../index.html">&larr; Back to site</a>
+  <button class="ghost" id="theme" type="button" aria-label="Switch light or dark mode">Light/Dark</button>
+  <a class="btn" id="dl" href="householder-qr.md" download>Download notes</a>
+</div></header>
+
+<div class="wrap" id="top">
+<nav class="side" aria-label="Notebook contents">
+  <h4>Calculus &amp; series</h4>
+  <a href="taylor-series.html">Taylor series</a>
+  <h4>Linear algebra</h4>
+  <a class="on" href="#top">Householder QR &amp; least squares</a>
+  <span>Gauss-Jordan practice</span>
+  <h4>How to navigate</h4>
+  <p class="tip">Use this list to switch topics and the list on the right to jump within a page. Tap a small ? to see why a step works.</p>
+</nav>
+
+<main>
+  <div class="eyebrow">Linear algebra</div>
+  <h1>Householder QR and least squares</h1>
+  <p class="lede">One complete worked example, from start to finish: factor a \(3\times2\) matrix as \(A=QR\) and use it to solve an overdetermined system.</p>
+  <p class="meta">Rebekah Mugenyi · Draft 1</p>
+
+  <h2 id="problem">1. The problem</h2>
+  <p>Three equations, two unknowns. There is no exact solution, so we look for the \(x\) that makes \(Ax\) as close to \(b\) as possible (least squares).</p>
+  <div class="eq">\[\underbrace{\begin{bmatrix}1&10\\1&15\\1&20\end{bmatrix}}_{A}\underbrace{\begin{bmatrix}x_1\\x_2\end{bmatrix}}_{x}=\underbrace{\begin{bmatrix}11.60\\11.85\\12.25\end{bmatrix}}_{b}\]</div>
+  <p>\(A\) has 3 rows and 2 columns, so it is a \(3\times2\) matrix. Because the first column is all ones, this is also a straight-line fit \(y=x_1+x_2t\) through the points \((10,\,11.60)\), \((15,\,11.85)\) and \((20,\,12.25)\). That gives us a way to check the answer at the end.</p>
+
+  <h2 id="procedure">2. The procedure</h2>
+  <ol class="list">
+    <li><b>Norm.</b> Take the target column \(x\). Compute \(\lVert x\rVert_2\) and set \(\alpha=-\lVert x\rVert_2\).</li>
+    <li><b>Reflection vector.</b> \(u=x-\alpha e_1\), where \(e_1=[1,0,\dots,0]^T\).</li>
+    <li><b>Householder matrix.</b> \(H=I-\dfrac{2\,uu^{T}}{u^{T}u}\).</li>
+    <li><b>Update.</b> Apply it: \(R=HA\). Column 1 now has zeros below the diagonal.</li>
+    <li><b>Repeat</b> on the part of the next column below the diagonal. Then form \(Q=H_1H_2\), compute \(c=Q^{T}b\) and solve \(Rx=c\) by back-substitution.</li>
+  </ol>
+
+  <h2 id="picture">3. See the reflection</h2>
+  <p>Here is the idea in 2D. The vector \(x\) (black) is reflected across a mirror (dashed) and lands exactly on the horizontal axis at \(\alpha e_1\) (blue). The grey line is \(u\), and the mirror is always perpendicular to it. Move the sliders: the blue arrow stays on the axis every time. Set length 5 and angle 53.1° to get \(x=(3,4)\), the vector used in the practice question.</p>
+  <div class="plot">
+    <svg id="svg" viewBox="0 0 640 340" role="img" aria-label="A vector reflected onto the horizontal axis"></svg>
+    <div class="ctl"><label for="th">Angle of x</label><input id="th" type="range" min="0" max="360" step="0.1" value="53.1"><output id="thv">53.1°</output></div>
+    <div class="ctl"><label for="rr">Length of x</label><input id="rr" type="range" min="1" max="5" step="0.1" value="5"><output id="rv">5.0</output></div>
+    <div id="read"></div>
+  </div>
+
+  <h2 id="h1">4. First reflection, \(H_1\)</h2>
+  <p>Target: the first column of \(A\), \(x_1=(1,1,1)^T\).</p>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(x_1=\begin{bmatrix}1\\1\\1\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The first column of \(A\). The first reflection will turn this column into \(\alpha e_1\), a vector with zeros below the top entry.</p></li>
+  <li><div class="row"><span class="ln">\(\lVert x_1\rVert_2=\sqrt{1^2+1^2+1^2}=\sqrt3,\qquad \alpha=-\sqrt3\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(\alpha\) has the same length as \(x_1\) because a reflection never changes length. We take the minus sign, the opposite of the positive entries of \(x_1\), so that \(u\) below is a sum and nothing cancels.</p></li>
+  <li><div class="row"><span class="ln">\(u=x_1-\alpha e_1=\begin{bmatrix}1\\1\\1\end{bmatrix}-\begin{bmatrix}-\sqrt3\\0\\0\end{bmatrix}=\begin{bmatrix}1+\sqrt3\\1\\1\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(u\) points from \(\alpha e_1\) to \(x_1\). The mirror is the plane perpendicular to \(u\), as in the picture in section 3.</p></li>
+  <li><div class="row"><span class="ln">\(u^{T}u=(1+\sqrt3)^2+1^2+1^2=(4+2\sqrt3)+2=6+2\sqrt3\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The squared length of \(u\). It goes in the denominator of \(H\).</p></li>
+  <li><div class="row"><span class="ln">\(uu^{T}=\begin{bmatrix}4+2\sqrt3&1+\sqrt3&1+\sqrt3\\1+\sqrt3&1&1\\1+\sqrt3&1&1\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Column vector times row vector gives a \(3\times3\) matrix. Entry \((i,j)\) is \(u_iu_j\).</p></li>
+  <li><div class="row"><span class="ln">\(\dfrac{2}{u^{T}u}=\dfrac{2}{6+2\sqrt3}=\dfrac{3-\sqrt3}{6}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Multiply top and bottom by \(3-\sqrt3\) to remove the root from the denominator: \(\dfrac{1}{3+\sqrt3}\cdot\dfrac{3-\sqrt3}{3-\sqrt3}=\dfrac{3-\sqrt3}{6}\).</p></li>
+  <li><div class="row"><span class="ln">\(\dfrac{2}{u^{T}u}\,uu^{T}=\begin{bmatrix}\frac{3+\sqrt3}{3}&\frac{\sqrt3}{3}&\frac{\sqrt3}{3}\\\frac{\sqrt3}{3}&\frac{3-\sqrt3}{6}&\frac{3-\sqrt3}{6}\\\frac{\sqrt3}{3}&\frac{3-\sqrt3}{6}&\frac{3-\sqrt3}{6}\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Multiply every entry of \(uu^T\) by \(\frac{3-\sqrt3}{6}\) and simplify. For example the top-left entry is \(\frac{(3-\sqrt3)(4+2\sqrt3)}{6}=\frac{6+2\sqrt3}{6}=\frac{3+\sqrt3}{3}\).</p></li>
+  <li><div class="row"><span class="ln">\(H_1=I-\dfrac{2}{u^{T}u}uu^{T}=\begin{bmatrix}-\frac{\sqrt3}{3}&-\frac{\sqrt3}{3}&-\frac{\sqrt3}{3}\\-\frac{\sqrt3}{3}&\frac{3+\sqrt3}{6}&-\frac{3-\sqrt3}{6}\\-\frac{\sqrt3}{3}&-\frac{3-\sqrt3}{6}&\frac{3+\sqrt3}{6}\end{bmatrix}\approx\begin{bmatrix}-0.5774&-0.5774&-0.5774\\-0.5774&0.7887&-0.2113\\-0.5774&-0.2113&0.7887\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Subtract from the identity. Diagonal entries: \(1-\frac{3+\sqrt3}{3}=-\frac{\sqrt3}{3}\) and \(1-\frac{3-\sqrt3}{6}=\frac{3+\sqrt3}{6}\).</p></li>
+  <li><div class="row"><span class="ln">\(R_1=H_1A=\begin{bmatrix}-\sqrt3&-15\sqrt3\\0&\frac{15\sqrt3-15}{6}\\0&\frac{15\sqrt3+15}{6}\end{bmatrix}\approx\begin{bmatrix}-1.7321&-25.9808\\0&1.8301\\0&6.8301\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Column 1 becomes \((-\sqrt3,0,0)^T\), exactly \(\alpha e_1\), which is the whole point. Column 2 entries: \(-\frac{\sqrt3}{3}(10+15+20)=-15\sqrt3\), then \(-\frac{10\sqrt3}{3}+\frac{15(3+\sqrt3)}{6}-\frac{20(3-\sqrt3)}{6}=\frac{15\sqrt3-15}{6}\), and \(-\frac{10\sqrt3}{3}-\frac{15(3-\sqrt3)}{6}+\frac{20(3+\sqrt3)}{6}=\frac{15\sqrt3+15}{6}\).</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+
+  <h2 id="h2">5. Second reflection, \(H_2\)</h2>
+  <p>Now the part of column 2 from row 2 downwards. We build a \(2\times2\) reflector and embed it in a \(3\times3\) identity.</p>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(x_2=\begin{bmatrix}1.8301\\6.8301\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Column 1 is finished, so now we only work on the part of column 2 from row 2 downwards.</p></li>
+  <li><div class="row"><span class="ln">\(\lVert x_2\rVert_2=\sqrt{1.8301^2+6.8301^2}=\sqrt{50}\approx7.0711,\qquad \alpha=-7.0711\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Same recipe: \(\alpha\) is minus the length. Here \(1.8301^2+6.8301^2=3.3494+46.6506=50\).</p></li>
+  <li><div class="row"><span class="ln">\(u=x_2-\alpha e_1=\begin{bmatrix}1.8301\\6.8301\end{bmatrix}-\begin{bmatrix}-7.0711\\0\end{bmatrix}=\begin{bmatrix}8.9012\\6.8301\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Subtracting \(-7.0711\) adds \(7.0711\) to the top entry.</p></li>
+  <li><div class="row"><span class="ln">\(u^{T}u=8.9012^2+6.8301^2=79.2313+46.6506=125.8819\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The squared length of \(u\).</p></li>
+  <li><div class="row"><span class="ln">\(\tilde H_2=I_2-\dfrac{2}{125.8819}\begin{bmatrix}79.2313&60.7963\\60.7963&46.6506\end{bmatrix}=\begin{bmatrix}-0.2588&-0.9659\\-0.9659&0.2588\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(\frac{2}{125.8819}\approx0.015888\). Multiply it into \(uu^T\), then subtract from the \(2\times2\) identity.</p></li>
+  <li><div class="row"><span class="ln">\(H_2=\begin{bmatrix}1&0&0\\0&-0.2588&-0.9659\\0&-0.9659&0.2588\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Place \(\tilde H_2\) in the bottom-right corner of a \(3\times3\) identity. The \(1\) on top leaves row 1 and column 1 untouched.</p></li>
+  <li><div class="row"><span class="ln">\(R=H_2R_1=\begin{bmatrix}-1.7321&-25.9808\\0&-7.0711\\0&0\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Check column 2: \((-0.2588)(1.8301)+(-0.9659)(6.8301)\approx-7.07\) and \((-0.9659)(1.8301)+(0.2588)(6.8301)\approx0\). Using the 4-decimal \(H_2\) gives \(-7.0708\); the exact value is \(-5\sqrt2\approx-7.0711\), so the difference is only rounding.</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+
+  <h2 id="solve">6. Form \(Q\) and solve</h2>
+  <p>We now have \(R=H_2H_1A\). Put \(Q=H_1H_2\), so that \(A=QR\), and solve \(Rx=Q^Tb\).</p>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(Q=H_1H_2=\begin{bmatrix}-0.5774&0.7071&0.4082\\-0.5774&0&-0.8165\\-0.5774&-0.7071&0.4082\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Multiply \(H_1\) by \(H_2\), column by column. Column 1 of \(H_2\) is \((1,0,0)^T\), so column 1 of \(Q\) is just column 1 of \(H_1\). Example: \(Q_{1,2}=(-0.5774)(-0.2588)+(-0.5774)(-0.9659)=0.7071\).</p></li>
+  <li><div class="row"><span class="ln">\(c=Q^{T}b=\begin{bmatrix}-0.5774&-0.5774&-0.5774\\0.7071&0&-0.7071\\0.4082&-0.8165&0.4082\end{bmatrix}\begin{bmatrix}11.60\\11.85\\12.25\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Because \(Q\) is orthogonal, \(Q^{-1}=Q^T\). Multiplying both sides of \(Ax=b\) by \(Q^T\) turns it into \(Rx=Q^Tb\).</p></li>
+  <li><div class="row"><span class="ln">\(c_1=-0.5774(11.60+11.85+12.25)=-0.5774(35.70)=-20.613\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>All three entries of the first row are the same, so factor them out and add the entries of \(b\) first: \(11.60+11.85+12.25=35.70\).</p></li>
+  <li><div class="row"><span class="ln">\(c_2=0.7071(11.60)-0.7071(12.25)=0.7071(-0.65)=-0.4596\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The middle entry of that row is \(0\), so \(11.85\) drops out.</p></li>
+  <li><div class="row"><span class="ln">\(c_3=0.4082(11.60)-0.8165(11.85)+0.4082(12.25)\approx0.060\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(c_3\) is not used to find \(x\). Its size is the length of the leftover error, the residual. More precise arithmetic gives \(0.0612\).</p></li>
+  <li><div class="row"><span class="ln">\(Rx=c:\quad\begin{bmatrix}-1.7321&-25.9808\\0&-7.0711\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}=\begin{bmatrix}-20.613\\-0.4596\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Only the top two rows matter. The bottom row of \(R\) is zero, so row 3 just says \(0=c_3\), the leftover error.</p></li>
+  <li><div class="row"><span class="ln">\(x_2=\dfrac{-0.4596}{-7.0711}=0.0650\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Back-substitution starts at the bottom, where only one unknown is left.</p></li>
+  <li><div class="row"><span class="ln">\(-1.7321\,x_1-25.9808(0.0650)=-20.613\ \Rightarrow\ -1.7321\,x_1=-18.924\ \Rightarrow\ x_1=10.9257\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Put \(x_2\) into the top row. \(25.9808\times0.0650=1.6888\), and moving it across gives \(-20.613+1.6888=-18.924\).</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+
+  <div class="callout"><b>Solution.</b> \(x\approx\begin{bmatrix}10.9257\\0.0650\end{bmatrix}\), so the best-fit line is \(y\approx10.93+0.065\,t\).</div>
+
+  <h2 id="check">7. Check your answer</h2>
+  <p>The normal equations \(A^{T}Ax=A^{T}b\) give an independent check:</p>
+  <div class="eq">\[\begin{bmatrix}3&45\\45&725\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}=\begin{bmatrix}35.7\\538.75\end{bmatrix}\ \Rightarrow\ x_1=10.925,\ x_2=0.065\]</div>
+  <p>The small gap in \(x_1\) (\(10.9257\) against \(10.925\)) is rounding from using 4-decimal numbers. The other quick test is to put \(x\) back into \(Ax\): you should get values close to \(b\).</p>
+  <div class="callout"><b>The easiest place to slip.</b> \(c_1=-0.5774\times35.70=-20.613\). Writing \(-23.03\) here gives \(x_1\approx12.32\), and then \(Ax\approx(12.97,\ 13.30,\ 13.62)\), which is nowhere near \(b=(11.60,\ 11.85,\ 12.25)\). If \(Ax\) is far from \(b\), go back and recheck \(c\).</div>
+
+  <h2 id="practice">8. Try it yourself</h2>
+  <div class="callout"><b>Practice question.</b> Find the Householder matrix \(H\) for \(x=\begin{bmatrix}3\\4\end{bmatrix}\) and check that \(Hx=\alpha e_1\).</div>
+  <p>Write your own working first. When you are ready, open the full solution.</p>
+  <details><summary>Show the full working</summary>
+  <div class="work"><div class="wh">Clean working</div>
+  <ol class="steps">
+  <li><div class="row"><span class="ln">\(\lVert x\rVert_2=\sqrt{3^2+4^2}=5,\qquad\alpha=-5\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Same recipe as before: \(\alpha\) is minus the length of \(x\).</p></li>
+  <li><div class="row"><span class="ln">\(u=x-\alpha e_1=\begin{bmatrix}3\\4\end{bmatrix}-\begin{bmatrix}-5\\0\end{bmatrix}=\begin{bmatrix}8\\4\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>Subtracting \(-5\) adds \(5\) to the top entry.</p></li>
+  <li><div class="row"><span class="ln">\(u^{T}u=64+16=80,\qquad uu^{T}=\begin{bmatrix}64&32\\32&16\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>The entries of \(uu^T\) are \(8\cdot8,\ 8\cdot4,\ 4\cdot8,\ 4\cdot4\).</p></li>
+  <li><div class="row"><span class="ln">\(H=I-\dfrac{2}{80}\begin{bmatrix}64&32\\32&16\end{bmatrix}=\begin{bmatrix}1-1.6&-0.8\\-0.8&1-0.4\end{bmatrix}=\begin{bmatrix}-0.6&-0.8\\-0.8&0.6\end{bmatrix}\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>\(\frac{2}{80}=\frac{1}{40}\), so each entry of \(uu^T\) is divided by 40.</p></li>
+  <li><div class="row"><span class="ln">\(Hx=\begin{bmatrix}-0.6(3)-0.8(4)\\-0.8(3)+0.6(4)\end{bmatrix}=\begin{bmatrix}-5\\0\end{bmatrix}=\alpha e_1\)</span><button class="q" type="button" aria-expanded="false" aria-label="Why this step?">?</button></div><p class="why" hidden>This is the check. If \(Hx\) is not exactly \(\alpha e_1\), recheck \(u\) first.</p></li>
+  </ol>
+  <button class="ghost sm allq" type="button">Show all hints</button></div>
+  </details>
+  <p>More to try. Work it on paper first, then open the answer.</p>
+  <details><summary>a) Show that this \(H\) is symmetric and that \(H^2=I\).</summary><p>\(H=\begin{bmatrix}-0.6&-0.8\\-0.8&0.6\end{bmatrix}\) equals its transpose. \(H^2=\begin{bmatrix}0.36+0.64&0.48-0.48\\0.48-0.48&0.64+0.36\end{bmatrix}=I\). A reflection undone by reflecting again is the reason \(H^{-1}=H^{T}=H\).</p></details>
+
+  <footer>Written by Rebekah Mugenyi — THE ENGINEERING Notebook: worked examples, mathematical methods and solutions to problems worth knowing in engineering.</footer>
+</main>
+
+<aside class="toc" aria-label="On this page">
+  <h4>On this page</h4>
+  <a href="#problem">1. The problem</a><a href="#procedure">2. The procedure</a><a href="#picture">3. See the reflection</a><a href="#h1">4. First reflection</a><a href="#h2">5. Second reflection</a><a href="#solve">6. Form Q and solve</a><a href="#check">7. Check your answer</a><a href="#practice">8. Try it yourself</a>
+</aside>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+function fmt(n){return (Math.abs(n)<0.005?0:n).toFixed(2)}
+function draw(){
+ var th=+$("#th").value*Math.PI/180,r=+$("#rr").value,sc=26,ox=320,oy=170;
+ function X(x){return ox+x*sc}function Y(y){return oy-y*sc}
+ var x0=r*Math.cos(th),x1=r*Math.sin(th),al=-r,u0=x0-al,u1=x1,uu=u0*u0+u1*u1;
+ var s='<defs><marker id="a1" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="m1" d="M0 0L9 4.5L0 9z"/></marker><marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="m2" d="M0 0L9 4.5L0 9z"/></marker></defs>';
+ s+='<line class="ax" x1="20" x2="620" y1="'+oy+'" y2="'+oy+'"/><line class="ax" x1="'+ox+'" x2="'+ox+'" y1="10" y2="330"/>';
+ if(uu>1e-6){var L=Math.sqrt(uu),dx=-u1/L,dy=u0/L,M=6;s+='<line class="mk" x1="'+X(-M*dx)+'" y1="'+Y(-M*dy)+'" x2="'+X(M*dx)+'" y2="'+Y(M*dy)+'"/><text x="'+(X(M*dx)+6)+'" y="'+(Y(M*dy)+4)+'">mirror</text>'}
+ s+='<line class="uu" x1="'+X(al)+'" y1="'+Y(0)+'" x2="'+X(x0)+'" y2="'+Y(x1)+'"/><text x="'+((X(al)+X(x0))/2+8)+'" y="'+((Y(0)+Y(x1))/2-8)+'">u</text>';
+ s+='<line class="fn" x1="'+ox+'" y1="'+oy+'" x2="'+X(x0)+'" y2="'+Y(x1)+'" marker-end="url(#a1)"/><text x="'+(X(x0)+10)+'" y="'+(Y(x1)-8)+'">x</text>';
+ s+='<line class="tp" x1="'+ox+'" y1="'+oy+'" x2="'+X(al)+'" y2="'+Y(0)+'" marker-end="url(#a2)"/><text x="'+(X(al)-6)+'" y="'+(Y(0)+20)+'" text-anchor="middle">α e1 = Hx</text>';
+ $("#svg").innerHTML=s;
+ $("#thv").textContent=(+$("#th").value).toFixed(1)+"°";$("#rv").textContent=r.toFixed(1);
+ var hx0=x0,hx1=x1;if(uu>1e-6){var k=2*(u0*x0+u1*x1)/uu;hx0=x0-k*u0;hx1=x1-k*u1}
+ $("#read").textContent="‖x‖ = "+r.toFixed(2)+",  α = "+(-r).toFixed(2)+",  u = ("+fmt(u0)+", "+fmt(u1)+"),  Hx = ("+fmt(hx0)+", "+fmt(hx1)+")";
+}
+window.draw=draw;
+$("#th").addEventListener("input",draw);$("#rr").addEventListener("input",draw);draw();
+document.querySelectorAll(".q").forEach(function(b){b.addEventListener("click",function(){var w=b.closest("li").querySelector(".why"),o=w.hidden;w.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")})});
+document.querySelectorAll(".allq").forEach(function(a){a.addEventListener("click",function(){var qs=this.closest(".work").querySelectorAll(".q"),open=this.dataset.open!=="1";qs.forEach(function(b){b.closest("li").querySelector(".why").hidden=!open;b.setAttribute("aria-expanded",open?"true":"false")});this.dataset.open=open?"1":"0";this.textContent=open?"Hide all hints":"Show all hints"})});
+$("#theme").addEventListener("click",function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);r.setAttribute("data-theme",dark?"light":"dark")});
+</script>
+</body>
+</html>
